@@ -44,3 +44,5 @@ next-env.d.ts
 
 # legacy JSON store data (not used since Neon migration)
 /data
+
+.vercel
