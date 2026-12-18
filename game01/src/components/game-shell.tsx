@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bomb, Pause, Play, RotateCcw } from "lucide-react";
+import { Bomb, Pause, Play, RotateCcw, Volume2, VolumeX, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,9 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Game, H, W, type HudState } from "@/game/engine";
+import { Game, H, POWER_LEVELS, W, type HudState } from "@/game/engine";
+import { SoundFx } from "@/game/sound";
 
 const HI_KEY = "game01-hiscore";
+const MUTE_KEY = "game01-muted";
 const SCALE = 2;
 
 const KEYMAP: Record<string, keyof Game["input"]> = {
@@ -42,7 +44,11 @@ export function GameShell() {
     sector: 1,
     phase: "title",
     bombReady: true,
+    shots: 2,
+    powerLevel: 0,
   });
+  const soundRef = useRef<SoundFx | null>(null);
+  const [muted, setMuted] = useState(false);
 
   // 게임 인스턴스 + 루프
   useEffect(() => {
@@ -50,7 +56,11 @@ export function GameShell() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const saved = Number(localStorage.getItem(HI_KEY) ?? 0) || 0;
-    const game = new Game(setHud, saved);
+    const sound = new SoundFx();
+    sound.muted = localStorage.getItem(MUTE_KEY) === "1";
+    soundRef.current = sound;
+    setMuted(sound.muted);
+    const game = new Game(setHud, saved, (s) => sound.play(s));
     gameRef.current = game;
 
     let raf = 0;
@@ -75,9 +85,19 @@ export function GameShell() {
   const startOrResume = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
+    soundRef.current?.unlock();
     if (g.phase === "paused") g.togglePause();
     else g.start();
     canvasRef.current?.focus();
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const s = soundRef.current;
+    if (!s) return;
+    s.unlock();
+    s.setMuted(!s.muted);
+    localStorage.setItem(MUTE_KEY, s.muted ? "1" : "0");
+    setMuted(s.muted);
   }, []);
 
   // 키보드
@@ -85,6 +105,11 @@ export function GameShell() {
     const down = (e: KeyboardEvent) => {
       const g = gameRef.current;
       if (!g) return;
+      soundRef.current?.unlock();
+      if (e.code === "KeyM") {
+        toggleMute();
+        return;
+      }
       if (e.code === "KeyP" || e.code === "Escape") {
         g.togglePause();
         return;
@@ -117,7 +142,7 @@ export function GameShell() {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, []);
+  }, [toggleMute]);
 
   // 터치 / 마우스 드래그: 손가락 위쪽으로 기체가 따라오고 자동 연사
   const toLogical = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -148,8 +173,8 @@ export function GameShell() {
   const overlay = hud.phase !== "playing";
 
   return (
-    <div className="flex w-full flex-col items-center gap-6 lg:flex-row lg:items-start lg:justify-center">
-      <div className="relative w-full max-w-[360px] sm:max-w-[420px]">
+    <div className="flex w-full flex-col items-center gap-6 xl:flex-row xl:items-start xl:justify-center">
+      <div className="relative w-full max-w-[800px]">
         <canvas
           ref={canvasRef}
           width={W * SCALE}
@@ -159,7 +184,7 @@ export function GameShell() {
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
-          className="block aspect-[2/3] w-full touch-none rounded-xl border border-white/10 bg-black shadow-2xl shadow-sky-950/50 outline-none"
+          className="block aspect-[4/3] w-full touch-none rounded-xl border border-white/10 bg-black shadow-2xl shadow-sky-950/50 outline-none"
         />
 
         {overlay && (
@@ -209,7 +234,7 @@ export function GameShell() {
         )}
 
         {/* 모바일용 버튼 */}
-        <div className="mt-3 flex gap-2 lg:hidden">
+        <div className="mt-3 flex gap-2 xl:hidden">
           <Button
             variant="secondary"
             size="lg"
@@ -229,10 +254,13 @@ export function GameShell() {
           >
             <Pause />
           </Button>
+          <Button variant="outline" size="lg" onClick={toggleMute} aria-label="효과음 켜기/끄기">
+            {muted ? <VolumeX /> : <Volume2 />}
+          </Button>
         </div>
       </div>
 
-      <div className="flex w-full max-w-[360px] flex-col gap-4 sm:max-w-[420px] lg:w-72">
+      <div className="grid w-full max-w-[800px] gap-4 sm:grid-cols-2 xl:flex xl:w-72 xl:flex-col">
         <Card>
           <CardHeader>
             <CardTitle>상황판</CardTitle>
@@ -243,13 +271,35 @@ export function GameShell() {
             <Stat label="HI-SCORE" value={hud.hiScore.toLocaleString()} />
             <Stat label="SECTOR" value={String(hud.sector)} />
             <Stat label="SHIPS" value={String(Math.max(0, hud.lives))} />
-            <div className="col-span-2 flex items-center gap-2">
+            <div className="col-span-2 rounded-lg bg-muted px-3 py-2">
+              <div className="flex items-center justify-between text-[10px] tracking-widest text-muted-foreground">
+                <span>POWER</span>
+                <span className="text-sky-400">x{hud.shots} SHOTS</span>
+              </div>
+              <div className="mt-1.5 flex gap-1">
+                {POWER_LEVELS.map((n, i) => (
+                  <div
+                    key={n}
+                    title={`${n}발`}
+                    className={
+                      "h-2 flex-1 rounded-full " +
+                      (i <= hud.powerLevel ? "bg-sky-400" : "bg-foreground/15")
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="col-span-2 flex flex-wrap items-center gap-2">
               <Badge variant={hud.bombReady ? "default" : "outline"}>
                 <Bomb /> {hud.bombReady ? "폭탄 준비" : "투하 중"}
               </Badge>
               <Badge variant="outline">
                 {hud.phase === "playing" ? "비행 중" : hud.phase === "paused" ? "일시정지" : "대기"}
               </Badge>
+              <Button variant="ghost" size="sm" className="ml-auto" onClick={toggleMute}>
+                {muted ? <VolumeX data-icon="inline-start" /> : <Volume2 data-icon="inline-start" />}
+                {muted ? "음소거" : "효과음 켬"}
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -263,10 +313,19 @@ export function GameShell() {
             <Key k="Space / Z" v="공중 사격 (누르고 있기)" />
             <Key k="X" v="지상 폭탄 (조준점에 투하)" />
             <Key k="P / Esc" v="일시정지" />
+            <Key k="M" v="효과음 켜기/끄기" />
             <Key k="터치 드래그" v="이동 + 자동 사격" />
             <p className="pt-2 text-xs leading-relaxed text-muted-foreground">
               조준점이 빨갛게 깜빡이면 아래에 지상 목표가 있다는 뜻입니다. 요새의 붉은 코어는
               폭탄으로만, 네 개의 포대는 사격으로만 부술 수 있어요.
+            </p>
+            <p className="flex gap-1.5 text-xs leading-relaxed text-muted-foreground">
+              <Zap className="mt-0.5 size-3.5 shrink-0 text-sky-400" />
+              <span>
+                <b className="text-foreground">P 캡슐</b>을 먹으면 총알이 2 → 4 → 6 → 8 → 16발로
+                늘어납니다. 편대 전멸, 건십·요새 포대 격파, 레이더·벙커 폭격 때 나오고, 격추되면 한
+                단계 내려갑니다.
+              </span>
             </p>
           </CardContent>
         </Card>

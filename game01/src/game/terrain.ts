@@ -36,8 +36,10 @@ export function terrainAt(col: number, row: number): TerrainKind {
   return "forest";
 }
 
-export function roadCol(row: number): number {
-  return 7 + Math.round(4 * Math.sin(row * 0.04) + 1.5 * Math.sin(row * 0.13));
+export function roadCol(row: number, cols = 15): number {
+  const c = Math.floor(cols / 2);
+  const amp = Math.max(4, cols * 0.3);
+  return c + Math.round(amp * Math.sin(row * 0.04) + 2 * Math.sin(row * 0.13));
 }
 
 export function tileDetail(col: number, row: number): number {
@@ -65,7 +67,7 @@ export function drawTerrain(
 
   for (let row = firstRow; row <= lastRow; row++) {
     const y = h - (row * TILE - scroll) - TILE;
-    const road = roadCol(row);
+    const road = roadCol(row, cols);
     for (let col = 0; col < cols; col++) {
       const kind = terrainAt(col, row);
       const x = col * TILE;
