@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 export default async function EditPostPage({ params }: PageProps<"/posts/[id]/edit">) {
   const user = await requireUser();
   const id = Number((await params).id);
-  const post = Number.isInteger(id) ? getPost(id) : undefined;
+  const post = Number.isInteger(id) ? await getPost(id) : undefined;
   if (!post) notFound();
   if (post.authorId !== user.id) redirect(`/posts/${id}`);
 

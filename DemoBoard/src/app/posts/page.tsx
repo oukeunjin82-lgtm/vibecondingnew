@@ -18,10 +18,10 @@ export default async function PostsPage({ searchParams }: PageProps<"/posts">) {
   const q = typeof sp.q === "string" ? sp.q : "";
   const requested = Math.max(1, Number(sp.page) || 1);
 
-  const { total } = listPosts({ page: 1, pageSize: PAGE_SIZE, query: q });
+  const { total } = await listPosts({ page: 1, pageSize: PAGE_SIZE, query: q });
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requested, totalPages);
-  const { items } = listPosts({ page, pageSize: PAGE_SIZE, query: q });
+  const { items } = await listPosts({ page, pageSize: PAGE_SIZE, query: q });
 
   const pageHref = (p: number) => {
     const params = new URLSearchParams();

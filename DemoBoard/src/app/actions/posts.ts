@@ -25,7 +25,7 @@ export async function createPost(_prev: PostFormState, formData: FormData): Prom
   const { title, content, error } = readPostForm(formData);
   if (error) return { error, title, content };
 
-  const post = db.createPost(user.id, title, content);
+  const post = await db.createPost(user.id, title, content);
   revalidatePath("/posts");
   redirect(`/posts/${post.id}`);
 }
@@ -36,23 +36,23 @@ export async function updatePost(
   formData: FormData,
 ): Promise<PostFormState> {
   const user = await requireUser();
-  const post = db.getPost(postId);
+  const post = await db.getPost(postId);
   if (!post) return { error: "게시글을 찾을 수 없습니다." };
   if (post.authorId !== user.id) return { error: "본인이 작성한 글만 수정할 수 있습니다." };
 
   const { title, content, error } = readPostForm(formData);
   if (error) return { error, title, content };
 
-  db.updatePost(postId, title, content);
+  await db.updatePost(postId, title, content);
   revalidatePath("/posts");
   redirect(`/posts/${postId}`);
 }
 
 export async function deletePost(postId: number) {
   const user = await requireUser();
-  const post = db.getPost(postId);
+  const post = await db.getPost(postId);
   if (!post || post.authorId !== user.id) return;
-  db.deletePost(postId);
+  await db.deletePost(postId);
   revalidatePath("/posts");
   redirect("/posts");
 }
@@ -60,15 +60,15 @@ export async function deletePost(postId: number) {
 export async function addComment(postId: number, formData: FormData) {
   const user = await requireUser();
   const content = String(formData.get("content") ?? "").trim();
-  if (!content || content.length > 1000 || !db.getPost(postId)) return;
-  db.createComment(postId, user.id, content);
+  if (!content || content.length > 1000 || !(await db.getPost(postId))) return;
+  await db.createComment(postId, user.id, content);
   revalidatePath(`/posts/${postId}`);
 }
 
 export async function removeComment(commentId: number) {
   const user = await requireUser();
-  const comment = db.getComment(commentId);
+  const comment = await db.getComment(commentId);
   if (!comment || comment.authorId !== user.id) return;
-  db.deleteComment(commentId);
+  await db.deleteComment(commentId);
   revalidatePath(`/posts/${comment.postId}`);
 }

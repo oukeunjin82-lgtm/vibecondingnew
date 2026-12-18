@@ -6,6 +6,7 @@ Next.js 16 (App Router) + TypeScript + shadcn/ui 기반 게시판 데모입니�
 
 ```bash
 npm install
+cp .env.example .env   # DATABASE_URL, SESSION_SECRET 설정
 npm run dev
 ```
 
@@ -23,7 +24,7 @@ http://localhost:3000 접속 → 회원가입(아이디/비밀번호) 후 사용
 
 | 경로 | 설명 |
 | --- | --- |
-| `src/lib/db.ts` | JSON 파일 저장소 (`data/db.json`, 최초 쓰기 시 생성) |
+| `src/lib/db.ts` | PostgreSQL(Neon) 데이터 계층 — 첫 연결 시 테이블 자동 생성 |
 | `src/lib/password.ts` | scrypt 비밀번호 해시 |
 | `src/lib/session.ts` | HMAC 서명 httpOnly 쿠키 세션 |
 | `src/app/actions/` | 인증·게시글 Server Actions |
@@ -32,5 +33,4 @@ http://localhost:3000 접속 → 회원가입(아이디/비밀번호) 후 사용
 
 ## 운영 시 참고
 
-- `.env.local`에 `SESSION_SECRET=<긴 임의 문자열>`을 설정하세요. (미설정 시 개발용 기본값 사용)
-- JSON 파일 저장소는 데모용입니다. 실제 서비스에는 SQLite/PostgreSQL 등 DB로 교체하세요.
+- `.env`에 `DATABASE_URL`(Neon 접속 문자열)과 `SESSION_SECRET`을 설정하세요. `.env`는 git에 올라가지 않습니다.

@@ -14,11 +14,12 @@ import { requireUser } from "@/lib/session";
 export default async function PostDetailPage({ params }: PageProps<"/posts/[id]">) {
   const user = await requireUser();
   const id = Number((await params).id);
-  if (!Number.isInteger(id) || !getPost(id)) notFound();
+  if (!Number.isInteger(id)) notFound();
 
-  incrementViews(id);
-  const post = getPost(id)!;
-  const comments = listComments(id);
+  await incrementViews(id);
+  const post = await getPost(id);
+  if (!post) notFound();
+  const comments = await listComments(id);
   const isAuthor = post.authorId === user.id;
 
   return (

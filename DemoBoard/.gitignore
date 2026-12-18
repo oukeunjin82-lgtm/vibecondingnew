@@ -40,5 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local JSON database
+!.env.example
+
+# legacy JSON store data (not used since Neon migration)
 /data

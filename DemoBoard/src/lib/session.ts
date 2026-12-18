@@ -57,7 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!token) return null;
   const payload = decode(token);
   if (!payload) return null;
-  const user = findUserById(payload.userId);
+  const user = await findUserById(payload.userId);
   return user ? { id: user.id, username: user.username } : null;
 }
 
