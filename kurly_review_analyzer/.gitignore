@@ -1,0 +1,10 @@
+# PyInstaller 빌드 산출물
+build/
+dist/
+*.spec
+
+# 테스트/실행 결과물
+screenshot.png
+*.xlsx
+*.csv
+__pycache__/
